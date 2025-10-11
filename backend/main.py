@@ -51,21 +51,25 @@ def main():
     print(f"Test samples: {len(X_test)}")
 
     # step 5: create the text classification pipeline
-    classifier = "logistic_regression"
+    classifier = "naive_bayes" #"lda"#"logistic_regression"
+    classifier_params = {
+        "class_prior": None,
+        "alpha": 0.1,
+        # "shrinkage": "auto",
+        # "n_components": 2,
+    }
     vectorizer = "tfidf"
     pipeline = TextClassifierFactory.create_pipeline(
         vectorizer_type=vectorizer,
         classifier_type=classifier,
         vectorizer_params={
-            "max_features": 3000,
-            "ngram_range": (1, 2),
-            "lowercase": True
+            "max_features": 5000,
+            "ngram_range": (1, 3),
+            "lowercase": True,
+            "min_df": 2, # ignore very rare words
+            "max_df": 0.95 # ignore very common words
         },
-        classifier_params={
-            "random_state": 42,
-            "max_iter": 1000,
-            "C": 1.0
-        }
+        classifier_params=classifier_params
     )
 
     # step 6: train the pipeline
@@ -109,11 +113,11 @@ def main():
     label_names = ['safe', 'harmful']
 
     for i, (text, true, pred, prob) in enumerate(zip(X_test, y_test, predictions, probabilities)):
-        if i < 5:  # Show only first 5 predictions
-            print("─" * 60)
-            print(f"Text: {text[:100]}{'...' if len(text) > 100 else ''}")  # truncate long text
-            print(f"Predicted: {label_names[pred]} ({prob[pred]*100:.1f}% confidence)")
-            print(f"Actual:    {label_names[true]}")
+        # if i < 5:  # Show only first 5 predictions
+        print("─" * 60)
+        print(f"Text: {text[:100]}{'...' if len(text) > 100 else ''}")  # truncate long text
+        print(f"Predicted: {label_names[pred]} ({prob[pred]*100:.1f}% confidence)")
+        print(f"Actual:    {label_names[true]}")
 
     print(f"\n=== Evaluation Complete ===")
     print(f"Results saved to: {output_dir}")

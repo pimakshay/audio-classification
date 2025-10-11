@@ -6,6 +6,8 @@ from typing import Optional, Dict, Any
 from backend.src.pipelines.classifier_pipeline import TextClassificationPipeline
 from backend.src.classifiers.ml.logistic_regression import LogisticRegressionClassifier
 from backend.src.vectorizers.nlp.tfidf_vectorizer import TfidfTextVectorizer
+from backend.src.classifiers.ml.lda import LDAClassifier
+from backend.src.classifiers.ml.naive_bayes import NaiveBayesClassifier
 
 
 class TextClassifierFactory:
@@ -40,6 +42,10 @@ class TextClassifierFactory:
         # Create classifier
         if classifier_type == "logistic_regression":
             classifier = LogisticRegressionClassifier(**classifier_params)
+        elif classifier_type == "lda":
+            classifier = LDAClassifier(**classifier_params)
+        elif classifier_type == "naive_bayes":
+            classifier = NaiveBayesClassifier(**classifier_params)
         else:
             raise ValueError(f"Unknown classifier type: {classifier_type}")
         
@@ -61,7 +67,7 @@ class TextClassifierFactory:
         Returns:
             List of available classifier type names
         """
-        return ["logistic_regression"]
+        return ["logistic_regression", "lda", "naive_bayes"]
     
     @staticmethod
     def create_default_pipeline() -> TextClassificationPipeline:
