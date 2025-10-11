@@ -3,14 +3,13 @@ Text classification pipeline that combines vectorizer and classifier.
 """
 
 from typing import List, Optional, Union
+from typing import Dict, Any
 import numpy as np
 import os
 import joblib
 
 from backend.src.vectorizers.base_vectorizer import BaseVectorizer
 from backend.src.classifiers.base_classifier import BaseClassifier
-from backend.src.vectorizers.nlp.tfidf_vectorizer import TfidfTextVectorizer
-from backend.src.classifiers.ml.logistic_regression import LogisticRegressionClassifier
 
 
 class TextClassificationPipeline:
@@ -25,8 +24,8 @@ class TextClassificationPipeline:
             vectorizer: Text vectorizer instance (defaults to TfidfTextVectorizer)
             classifier: Classifier instance (defaults to LogisticRegressionClassifier)
         """
-        self.vectorizer = vectorizer or TfidfTextVectorizer()
-        self.classifier = classifier or LogisticRegressionClassifier()
+        self.vectorizer = vectorizer or BaseVectorizer()
+        self.classifier = classifier or BaseClassifier()
         self.is_fitted = False
         self._training_texts = None
         self._training_labels = None
@@ -311,3 +310,67 @@ class TextClassificationPipeline:
         plt.close()
         
         print(f"Embedding plot saved to: {filepath}")
+    
+    def evaluate(self, X_test: List[str], y_test: List[Union[int, str]], 
+                 output_dir: Optional[str] = None, run_name: Optional[str] = None) -> Dict[str, Any]:
+        """Comprehensive evaluation of the pipeline.
+        
+        Args:
+            X_test: Test texts
+            y_test: Test labels
+            output_dir: Directory to save results (optional)
+            run_name: Name for this evaluation run (optional)
+            
+        Returns:
+            Dictionary containing all computed metrics
+        """
+        from backend.src.evaluation.metrics import ModelEvaluator
+        from backend.src.evaluation.results_storage import ResultsStorage
+        from backend.src.evaluation.visualizations import save_all_visualizations
+        
+        if not self.is_fitted:
+            raise ValueError("Pipeline must be fitted before evaluation")
+        
+        # Create evaluator and compute metrics
+        evaluator = ModelEvaluator()
+        metrics = evaluator.evaluate(
+            pipeline=self,
+            X_test=X_test,
+            y_test=y_test,
+            X_train=self._training_texts,
+            y_train=self._training_labels
+        )
+        
+        # Save results if output directory provided
+        if output_dir:
+            os.makedirs(output_dir, exist_ok=True)
+            
+            # Generate run name if not provided
+            if run_name is None:
+                from datetime import datetime
+                run_name = datetime.now().strftime("%Y%m%d_%H%M%S")
+            
+            # Save all formats
+            storage = ResultsStorage()
+            saved_files = storage.save_all(metrics, output_dir, run_name)
+            
+            # Save visualizations
+            try:
+                # Get predictions and probabilities for ROC/PR curves
+                predictions = self.predict(X_test)
+                probabilities = self.predict_proba(X_test)
+                
+                viz_files = save_all_visualizations(
+                    metrics, output_dir, 
+                    y_true=np.array(y_test),
+                    y_prob=probabilities
+                )
+                saved_files.update(viz_files)
+                
+                print(f"Evaluation results saved to: {output_dir}")
+                print(f"Files created: {list(saved_files.keys())}")
+                
+            except Exception as e:
+                print(f"Warning: Could not create visualizations: {e}")
+        
+        return metrics

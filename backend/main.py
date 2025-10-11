@@ -78,25 +78,46 @@ def main():
     saved_path = pipeline.save(model_dir=save_dir)
     print(f"Pipeline saved to: {saved_path}")
 
-    # step 8: make predictions
-    predictions = pipeline.predict(X_test)
-    probabilities = pipeline.predict_proba(X_test)
-
-    label_names = ['safe', 'harmful']
-
-    for text, true, pred, prob in zip(X_test, y_test, predictions, probabilities):
-        print("─" * 60)
-        print(f"Text: {text[:100]}{'...' if len(text) > 100 else ''}")  # truncate long text
-        print(f"Predicted: {label_names[pred]} ({prob[pred]*100:.1f}% confidence)")
-        print(f"Actual:    {label_names[true]}")
-
-    print("\n=== Classification Complete ===")    
-
+    # step 8: comprehensive evaluation
+    logger.info("Running comprehensive evaluation...")
+    output_dir = f"output/{time_now}_{classifier}_{vectorizer}"
+    
+    # Run evaluation with all metrics and visualizations
+    metrics = pipeline.evaluate(
+        X_test=X_test,
+        y_test=y_test,
+        output_dir=output_dir,
+        run_name=f"{classifier}_{vectorizer}"
+    )
+    
+    # Print summary
+    from backend.src.evaluation.metrics import ModelEvaluator
+    evaluator = ModelEvaluator()
+    evaluator.metrics = metrics
+    print(evaluator.get_summary())
+    
     # step 9: create embedding plots
     embedding_method = 'pca'
-    embedding_plot_path = f"{save_dir}/{embedding_method}_embedding_plot.png"
+    embedding_plot_path = f"{output_dir}/{embedding_method}_embedding_plot.png"
     pipeline.save_embedding_plot(embedding_plot_path, method=embedding_method)
     print(f"Embedding plot saved to: {embedding_plot_path}")
+    
+    # step 10: show sample predictions
+    logger.info("Sample predictions:")
+    predictions = pipeline.predict(X_test)
+    probabilities = pipeline.predict_proba(X_test)
+    label_names = ['safe', 'harmful']
+
+    for i, (text, true, pred, prob) in enumerate(zip(X_test, y_test, predictions, probabilities)):
+        if i < 5:  # Show only first 5 predictions
+            print("─" * 60)
+            print(f"Text: {text[:100]}{'...' if len(text) > 100 else ''}")  # truncate long text
+            print(f"Predicted: {label_names[pred]} ({prob[pred]*100:.1f}% confidence)")
+            print(f"Actual:    {label_names[true]}")
+
+    print(f"\n=== Evaluation Complete ===")
+    print(f"Results saved to: {output_dir}")
+    print(f"Model saved to: {saved_path}")
 
 if __name__ == "__main__":
     main()
