@@ -99,6 +99,36 @@ class NaiveBayesClassifier(BaseClassifier):
         
         return self.classifier.feature_log_prob_
     
+    def get_feature_importance_for_prediction(self, X: np.ndarray) -> np.ndarray:
+        """Get feature importance for prediction using Naive Bayes log probabilities.
+        
+        For Naive Bayes, we calculate the difference in log probabilities between classes
+        for each feature, weighted by the actual feature values in the input.
+        
+        Args:
+            X: Feature matrix (single sample or batch)
+            
+        Returns:
+            Feature importance scores (higher = more important for prediction)
+        """
+        if not self.is_fitted:
+            raise ValueError("Classifier must be fitted before getting feature importance")
+        
+        # Get log probabilities for each class
+        log_probs = self.classifier.feature_log_prob_  # Shape: (n_classes, n_features)
+        
+        # Calculate difference between harmful (class 1) and safe (class 0) log probabilities
+        # This gives us how much each feature contributes to the harmful vs safe decision
+        feature_importance = log_probs[1] - log_probs[0]  # harmful - safe
+        
+        # Weight by actual feature values to get contribution for this specific input
+        if X.ndim == 1:
+            # Single sample
+            return feature_importance * X
+        else:
+            # Batch of samples
+            return feature_importance * X
+
     def detailed_score(self, X: np.ndarray, y: np.ndarray) -> dict:
         """Calculate detailed performance metrics.
         

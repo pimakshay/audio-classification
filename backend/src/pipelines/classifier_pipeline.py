@@ -11,6 +11,10 @@ import joblib
 from backend.src.vectorizers.base_vectorizer import BaseVectorizer
 from backend.src.classifiers.base_classifier import BaseClassifier
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 class TextClassificationPipeline:
     """Pipeline that combines text vectorization and classification."""
@@ -85,6 +89,60 @@ class TextClassificationPipeline:
         
         X = self.vectorizer.transform(texts)
         return self.classifier.predict_proba(X)
+    
+    def predict_with_explanation(self, texts: List[str], top_n: int = 5) -> tuple:
+        """Make predictions with explanations for the given texts.
+        
+        Args:
+            texts: List of text documents
+            top_n: Number of top tokens to include in explanation
+            
+        Returns:
+            Tuple of (predictions, probabilities, explanations)
+        """
+        if not self.is_fitted:
+            raise ValueError("Pipeline must be fitted before predict_with_explanation")
+        
+        # Transform texts to vectors
+        X = self.vectorizer.transform(texts)
+        
+        # Get predictions and probabilities
+        predictions = self.classifier.predict(X)
+        probabilities = self.classifier.predict_proba(X)
+        
+        # Get feature names
+        feature_names = self.get_feature_names()
+        
+        # Generate explanations for each prediction
+        explanations = []
+        for i, (text, pred, prob) in enumerate(zip(texts, predictions, probabilities)):
+            # Get feature importance for this specific prediction
+            if hasattr(self.classifier, 'get_feature_importance_for_prediction'):
+                # Use classifier-specific feature importance
+                importance_scores = self.classifier.get_feature_importance_for_prediction(X[i])
+            else:
+                # Fallback to TF-IDF weights
+                importance_scores = X[i]
+            
+            # Get top N most important features
+            top_indices = np.argsort(np.abs(importance_scores))[-top_n:][::-1]
+            top_tokens = [feature_names[idx] for idx in top_indices if importance_scores[idx] != 0]
+            
+            # Generate explanation based on prediction
+            if pred == 1:  # Harmful
+                if top_tokens:
+                    explanation = f"contains influential tokens: {top_tokens}"
+                else:
+                    explanation = "flagged as harmful based on overall pattern"
+            else:  # Safe
+                if top_tokens:
+                    explanation = f"no harmful indicators; top tokens: {top_tokens}"
+                else:
+                    explanation = "classified as safe with low confidence indicators"
+            
+            explanations.append(explanation)
+        
+        return predictions, probabilities, explanations
     
     def score(self, texts: List[str], labels: List[Union[int, str]]) -> float:
         """Calculate accuracy score on the given texts and labels.
@@ -309,7 +367,7 @@ class TextClassificationPipeline:
         plt.savefig(filepath, dpi=300, bbox_inches='tight')
         plt.close()
         
-        print(f"Embedding plot saved to: {filepath}")
+        logger.info(f"Embedding plot saved to: {filepath}")
     
     def evaluate(self, X_test: List[str], y_test: List[Union[int, str]], 
                  output_dir: Optional[str] = None, run_name: Optional[str] = None) -> Dict[str, Any]:
@@ -367,10 +425,10 @@ class TextClassificationPipeline:
                 )
                 saved_files.update(viz_files)
                 
-                print(f"Evaluation results saved to: {output_dir}")
-                print(f"Files created: {list(saved_files.keys())}")
+                logger.info(f"Evaluation results saved to: {output_dir}")
+                logger.info(f"Files created: {list(saved_files.keys())}")
                 
             except Exception as e:
-                print(f"Warning: Could not create visualizations: {e}")
+                logger.info(f"Warning: Could not create visualizations: {e}")
         
         return metrics

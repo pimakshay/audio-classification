@@ -14,11 +14,11 @@ class TranscribePipeline:
     def __init__(self, model_name="tiny"):
         self.model = whisper.load_model(model_name)
 
-    def transcribe_audio_files(self, output_csv_file="transcriptions.csv", output_dir="data/test"):
+    def transcribe_audio_files(self, output_csv_file="transcriptions.csv", audio_data_dir="data/test"):
         """
         Transcribe audio files in the output directory and save the transcriptions to a csv file.
         """
-        audio_files = glob.glob(os.path.join(output_dir, "*.mp3"))
+        audio_files = glob.glob(os.path.join(audio_data_dir, "*.mp3"))
         logger.info(f"Found {len(audio_files)} audio files to process")
         with open(output_csv_file, "w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=[

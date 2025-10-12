@@ -117,6 +117,40 @@ class LDAClassifier(BaseClassifier):
         
         return self.classifier.explained_variance_ratio_ if hasattr(self.classifier, 'explained_variance_ratio_') else None
     
+    def get_feature_importance_for_prediction(self, X: np.ndarray) -> np.ndarray:
+        """Get feature importance for prediction using LDA coefficients.
+        
+        For LDA, we use the discriminant coefficients (coef_) which represent
+        the weight of each feature in the linear discriminant function.
+        
+        Args:
+            X: Feature matrix (single sample or batch)
+            
+        Returns:
+            Feature importance scores (higher = more important for prediction)
+        """
+        if not self.is_fitted:
+            raise ValueError("Classifier must be fitted before getting feature importance")
+        
+        # Get LDA coefficients (discriminant weights)
+        coef = self.classifier.coef_  # Shape: (n_classes - 1, n_features)
+        
+        # For binary classification, we have one discriminant function
+        # The coefficients represent how much each feature contributes to the decision
+        if coef.shape[0] == 1:
+            feature_importance = coef[0]  # Single discriminant function
+        else:
+            # For multi-class, use the first discriminant function
+            feature_importance = coef[0]
+        
+        # Weight by actual feature values to get contribution for this specific input
+        if X.ndim == 1:
+            # Single sample
+            return feature_importance * X
+        else:
+            # Batch of samples
+            return feature_importance * X
+
     def detailed_score(self, X: np.ndarray, y: np.ndarray) -> dict:
         """Calculate detailed performance metrics.
         

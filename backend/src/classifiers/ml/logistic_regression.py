@@ -111,6 +111,39 @@ class LogisticRegressionClassifier(BaseClassifier):
         
         return self.classifier.intercept_
     
+    def get_feature_importance_for_prediction(self, X: np.ndarray) -> np.ndarray:
+        """Get feature importance for prediction using Logistic Regression coefficients.
+        
+        For Logistic Regression, we multiply the coefficients by the actual feature values
+        to get the contribution of each feature to the prediction.
+        
+        Args:
+            X: Feature matrix (single sample or batch)
+            
+        Returns:
+            Feature importance scores (higher = more important for prediction)
+        """
+        if not self.is_fitted:
+            raise ValueError("Classifier must be fitted before getting feature importance")
+        
+        # Get coefficients
+        coef = self.classifier.coef_  # Shape: (n_classes, n_features)
+        
+        # For binary classification, we have one set of coefficients
+        if coef.shape[0] == 1:
+            feature_importance = coef[0]  # Single set of coefficients
+        else:
+            # For multi-class, use the coefficients for the positive class (class 1)
+            feature_importance = coef[1] if coef.shape[0] > 1 else coef[0]
+        
+        # Weight by actual feature values to get contribution for this specific input
+        if X.ndim == 1:
+            # Single sample
+            return feature_importance * X
+        else:
+            # Batch of samples
+            return feature_importance * X
+
     def detailed_score(self, X: np.ndarray, y: np.ndarray) -> dict:
         """Calculate detailed performance metrics.
         
