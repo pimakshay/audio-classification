@@ -13,7 +13,7 @@ class TfidfTextVectorizer(BaseVectorizer):
     
     def __init__(self, 
                  max_features: int = 5000,
-                 ngram_range: tuple = (1, 2),
+                 ngram_range: list = [1, 2],
                  lowercase: bool = True,
                  **kwargs):
         """Initialize TF-IDF vectorizer.
@@ -26,13 +26,13 @@ class TfidfTextVectorizer(BaseVectorizer):
         """
         super().__init__(**kwargs)
         self.max_features = max_features
-        self.ngram_range = ngram_range
+        self.ngram_range = tuple(ngram_range)
         self.lowercase = lowercase
         
         # Initialize sklearn TfidfVectorizer
         self.vectorizer = SklearnTfidfVectorizer(
             max_features=max_features,
-            ngram_range=ngram_range,
+            ngram_range=tuple(ngram_range),
             lowercase=lowercase,
             **kwargs
         )
