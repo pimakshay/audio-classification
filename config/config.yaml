@@ -55,3 +55,10 @@ output:
 # Evaluation Configuration
 evaluation:
   embedding_method: "pca"  # Options: pca, tsne, umap, used for creating embedding plots
+
+# Inference Configuration
+inference:
+  model_path: "output/20251012_161527_naive_bayes_tfidf/saved_model"  # Path to saved model directory
+  transcription_model: "tiny"  # Whisper model for transcription (inherits from transcription.model_name if not specified)
+  show_explanations: false  # Whether to show explanations by default
+  top_n_tokens: 5  # Number of tokens to show in explanations

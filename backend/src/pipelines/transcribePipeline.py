@@ -1,10 +1,10 @@
 import os
 import csv
 import glob
-import whisper
 from datetime import datetime
 import numpy as np
 import logging
+import whisper
 
 logging.basicConfig(level=logging.INFO)
 
@@ -61,3 +61,44 @@ class TranscribePipeline:
                     })
 
         logger.info("Transcription complete!")
+    
+    def transcribe_single(self, audio_file: str) -> dict:
+        """
+        Transcribe a single audio file and return the result.
+        
+        Args:
+            audio_file: Path to the audio file
+            
+        Returns:
+            Dictionary with transcript, confidence, and metadata
+        """
+        logger.info(f"Transcribing: {audio_file}")
+        
+        try:
+            # Transcribe the audio
+            result = self.model.transcribe(audio_file)
+            
+            # Calculate confidence from whisper segments
+            if result.get("segments"):
+                avg_logprobs = [s["avg_logprob"] for s in result["segments"]]
+                confidence = float(np.exp(np.mean(avg_logprobs)))
+            else:
+                confidence = 0.0
+            
+            return {
+                "filename": os.path.basename(audio_file),
+                "transcript": result["text"].strip(),
+                "confidence": round(confidence, 3),
+                "success": True,
+                "error": None
+            }
+            
+        except Exception as e:
+            logger.error(f"Error transcribing {audio_file}: {e}")
+            return {
+                "filename": os.path.basename(audio_file),
+                "transcript": "",
+                "confidence": 0.0,
+                "success": False,
+                "error": str(e)
+            }
