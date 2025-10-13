@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 logger.info(" Starting Classifier Backend")
 
 
-def main():
+def train():
     config = SystemConfig(config_path="config/config.yaml")
 
     # step 0: get the config values
@@ -135,4 +135,4 @@ def main():
     logger.info(f" Model saved to: {saved_path}")
 
 if __name__ == "__main__":
-    main()
+    train()

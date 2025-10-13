@@ -15,7 +15,6 @@ class ModelInference:
     def __init__(self, 
                  model_path: str, 
                  transcription_model: str = "tiny",
-                 show_explanations: bool = False,
                  top_n_tokens: int = 5):
         """Initialize the ModelInference class.
         
@@ -26,7 +25,6 @@ class ModelInference:
             top_n_tokens: Number of tokens to show in explanations
         """
         self.model_path = model_path
-        self.show_explanations = show_explanations
         self.top_n_tokens = top_n_tokens
         
         # Load the trained pipeline
@@ -42,7 +40,7 @@ class ModelInference:
         
         logger.info("Model inference initialized successfully")
     
-    def infer_single(self, audio_file: str) -> Dict:
+    def infer_single(self, audio_file: str, show_explanations:bool = False) -> Dict:
         """Infer classification for a single audio file.
         
         Args:
@@ -82,7 +80,7 @@ class ModelInference:
         # Get prediction
         transcript = transcription_result["transcript"]
         
-        if self.show_explanations:
+        if show_explanations:
             # Get prediction with explanation
             predictions, probabilities, explanations = self.pipeline.predict_with_explanation(
                 [transcript], top_n=self.top_n_tokens
@@ -108,7 +106,7 @@ class ModelInference:
             "error": None
         }
     
-    def infer_batch(self, audio_dir: str) -> List[Dict]:
+    def infer_batch(self, audio_dir: str, show_explanations:bool=False) -> List[Dict]:
         """Infer classification for all audio files in a directory.
         
         Args:
@@ -137,7 +135,7 @@ class ModelInference:
         results = []
         for i, audio_file in enumerate(audio_files, 1):
             logger.info(f"Processing {i}/{len(audio_files)}: {os.path.basename(audio_file)}")
-            result = self.infer_single(audio_file)
+            result = self.infer_single(audio_file, show_explanations)
             results.append(result)
         
         return results

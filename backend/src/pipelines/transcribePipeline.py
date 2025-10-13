@@ -5,14 +5,43 @@ from datetime import datetime
 import numpy as np
 import logging
 import whisper
+from faster_whisper import WhisperModel
 
 logging.basicConfig(level=logging.INFO)
 
 logger = logging.getLogger(__name__)
 
 class TranscribePipeline:
-    def __init__(self, model_name="tiny"):
-        self.model = whisper.load_model(model_name)
+    def __init__(self, model_name="tiny", provider="faster-whisper"):
+        self.asr_provider = provider
+        if provider=="openai":
+            self.model = whisper.load_model(model_name)
+        elif provider=="faster-whisper":
+            self.model = WhisperModel("tiny.en")
+
+    def infer_asr(self, audio_path:str):
+        if self.asr_provider=="openai":
+            # Transcribe the audio
+            result = self.model.transcribe(audio_path)
+            transcribed_text = result["text"].strip()
+            # Calculate confidence from whisper segments
+            if result.get("segments"):
+                avg_logprobs = [s["avg_logprob"] for s in result["segments"]]
+                confidence = float(np.exp(np.mean(avg_logprobs)))
+            else:
+                confidence = 0.0
+        elif self.asr_provider=="faster-whisper":
+            segments, info = self.model.transcribe(audio_path)
+            segment_list = list(segments)
+            transcribed_text = " ".join([seg.text.strip() for seg in segment_list]).strip()
+           
+            if segment_list:
+                avg_logprobs = [seg.avg_logprob for seg in segment_list if seg.avg_logprob is not None]
+                confidence = float(np.exp(np.mean(avg_logprobs))) if avg_logprobs else 0.0
+            else:
+                confidence = 0.0
+
+        return transcribed_text, confidence
 
     def transcribe_audio_files(self, output_csv_file="transcriptions.csv", audio_data_dir="data/test"):
         """
@@ -30,21 +59,14 @@ class TranscribePipeline:
                 logger.info(f"Processing {i}/{num_files}: {path}")
                 
                 try:
-                    # Transcribe the audio
-                    result = self.model.transcribe(path)
-                    
-                    # Calculate confidence from whisper segments
-                    if result.get("segments"):
-                        avg_logprobs = [s["avg_logprob"] for s in result["segments"]]
-                        confidence = float(np.exp(np.mean(avg_logprobs)))
-                    else:
-                        confidence = 0.0
+                   
+                    transcribed_text, confidence = self.infer_asr(path)
                     
                     timestamp = datetime.now().isoformat()
 
                     writer.writerow({
                         "audio_path": path,
-                        "transcript": result["text"].strip(),
+                        "transcript": transcribed_text, #result["text"].strip(),
                         "timestamp": timestamp,
                         "confidence": round(confidence, 3),
                     })
@@ -76,18 +98,11 @@ class TranscribePipeline:
         
         try:
             # Transcribe the audio
-            result = self.model.transcribe(audio_file)
-            
-            # Calculate confidence from whisper segments
-            if result.get("segments"):
-                avg_logprobs = [s["avg_logprob"] for s in result["segments"]]
-                confidence = float(np.exp(np.mean(avg_logprobs)))
-            else:
-                confidence = 0.0
-            
+            transcribed_text, confidence = self.infer_asr(audio_file)
+
             return {
                 "filename": os.path.basename(audio_file),
-                "transcript": result["text"].strip(),
+                "transcript": transcribed_text,
                 "confidence": round(confidence, 3),
                 "success": True,
                 "error": None

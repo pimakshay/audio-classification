@@ -174,7 +174,6 @@ Examples:
         inference = ModelInference(
             model_path=model_path,
             transcription_model=transcription_model,
-            show_explanations=show_explanations,
             top_n_tokens=top_n_tokens
         )
         
@@ -182,7 +181,7 @@ Examples:
         if args.audio_file:
             # Single file processing
             logger.info(f"Processing single file: {args.audio_file}")
-            result = inference.infer_single(args.audio_file)
+            result = inference.infer_single(args.audio_file, show_explanations=show_explanations)
             print_result(result, show_explanations)
             
         elif args.audio_dir:
