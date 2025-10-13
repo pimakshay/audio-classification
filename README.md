@@ -24,17 +24,7 @@ The solution uses a **transcription + text classification** pipeline rather than
     - Cons: not advanced, needs text embedding model, needs ASR model
 
 ```
-Audio Input (.mp3)
-        ↓
-   ASR (Whisper Tiny)
-        ↓
-   Text Transcript
-        ↓
-   TF-IDF Vectorizer
-        ↓
-   Naive Bayes Classifier
-        ↓
-   Prediction (Safe/Harmful)
+Audio Input (.mp3) → ASR (Whisper Tiny) → Text Transcript → TF-IDF Vectorizer → Naive Bayes Classifier → Prediction (Safe/Harmful)
 ```
 
 **Why this approach?**
@@ -73,17 +63,26 @@ Based on evaluation of the trained model (`output/20251012_161527_naive_bayes_tf
 | **Inference Latency** | ~2ms (excluding transcription) |
 | **Memory Usage** | ~727MB peak |
 
-### Confusion Matrix
+### Figures
 
-![Confusion Matrix](output/20251012_161527_naive_bayes_tfidf/confusion_matrix.png)
+<table align="center">
+  <tr>
+    <td align="center">
+      <img src="output/20251012_161527_naive_bayes_tfidf/confusion_matrix.png" width="300"><br>
+      <b>Figure 1:</b> Confusion Matrix
+    </td>
+    <td align="center">
+      <img src="output/20251012_161527_naive_bayes_tfidf/performance_summary.png" width="300"><br>
+      <b>Figure 2:</b> Performance Summary
+    </td>
+    <td align="center">
+      <img src="output/20251012_161527_naive_bayes_tfidf/roc_curve.png" width="300"><br>
+      <b>Figure 3:</b> ROC Curve
+    </td>
+  </tr>
+</table>
 
-### Performance Summary
 
-![Performance Summary](output/20251012_161527_naive_bayes_tfidf/performance_summary.png)
-
-### ROC Curve
-
-![ROC Curve](output/20251012_161527_naive_bayes_tfidf/roc_curve.png)
 
 *Full evaluation report available in [output/20251012_161527_naive_bayes_tfidf/](output/20251012_161527_naive_bayes_tfidf/)*
 
