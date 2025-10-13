@@ -141,12 +141,16 @@ The system tracks comprehensive metrics:
 
 ## Project Structure
 
+Project is structured such that it can be easily extended with different classifier and vectorizer algorithms. 
+
 ```
 audio-classification/
 ├── backend/                 # Core ML pipeline
 │   ├── src/
 │   │   ├── classifiers/    # ML classifiers
+│   │   │   ├── ml/         # LDA, Navie Bayes, LR, etc.
 │   │   ├── vectorizers/    # Text vectorization
+│   │   │   ├── nlp/         # TFIDF, etc.
 │   │   ├── pipelines/      # Training/inference pipelines
 │   │   └── evaluation/     # Metrics and visualizations
 │   ├── train.py           # Training script
