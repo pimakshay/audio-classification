@@ -2,6 +2,7 @@ import os
 import glob
 import logging
 from typing import List, Dict, Optional
+import time
 
 from backend.src.pipelines.classifier_pipeline import TextClassificationPipeline
 from backend.src.pipelines.transcribePipeline import TranscribePipeline
@@ -15,12 +16,14 @@ class ModelInference:
     def __init__(self, 
                  model_path: str, 
                  transcription_model: str = "tiny",
+                 provider: str = "faster-whisper",
                  top_n_tokens: int = 5):
         """Initialize the ModelInference class.
         
         Args:
             model_path: Path to the saved model directory
             transcription_model: Whisper model name for transcription
+            provider: Provider for transcription
             show_explanations: Whether to show explanations in predictions
             top_n_tokens: Number of tokens to show in explanations
         """
@@ -33,7 +36,7 @@ class ModelInference:
         
         # Initialize transcription pipeline
         logger.info(f"Initializing transcription with model: {transcription_model}")
-        self.transcriber = TranscribePipeline(model_name=transcription_model)
+        self.transcriber = TranscribePipeline(model_name=transcription_model, provider=provider)
         
         # Label mapping
         self.label_names = {0: 'safe', 1: 'harmful'}
@@ -64,8 +67,10 @@ class ModelInference:
             }
         
         # Transcribe the audio
+        start_time = time.time()
         transcription_result = self.transcriber.transcribe_single(audio_file)
-        
+        end_time = time.time()
+        transcription_time = end_time - start_time
         if not transcription_result["success"]:
             return {
                 "filename": transcription_result["filename"],
@@ -79,7 +84,8 @@ class ModelInference:
         
         # Get prediction
         transcript = transcription_result["transcript"]
-        
+        start_time = time.time()
+
         if show_explanations:
             # Get prediction with explanation
             predictions, probabilities, explanations = self.pipeline.predict_with_explanation(
@@ -95,10 +101,18 @@ class ModelInference:
             prediction = predictions[0]
             confidence = probabilities[0][prediction]
             explanation = None
-        
+        end_time = time.time()
+        prediction_time = end_time - start_time
+        time_taken = {
+            "total_time": f"{round(transcription_time + prediction_time, 4)}s",
+            "transcription_time": f"{round(transcription_time, 4)}s",
+            "prediction_time": f"{round(prediction_time, 4)}s"
+        }
+
         return {
             "filename": transcription_result["filename"],
             "transcript": transcript,
+            "time_taken": time_taken,
             "prediction": self.label_names[prediction],
             "confidence": round(confidence * 100, 1),
             "explanation": explanation,

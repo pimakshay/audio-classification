@@ -41,6 +41,7 @@ def create_app():
     # Override config with command line arguments
     model_path = inference_config.get("model_path")
     transcription_model = inference_config.get("transcription_model", "tiny")
+    provider = inference_config.get("asr_provider", "faster-whisper")
     top_n_tokens = inference_config.get("top_n_tokens", 5)
     
     # load ASR, classifier and vectorizer
@@ -48,6 +49,7 @@ def create_app():
     inference = ModelInference(
         model_path=model_path,
         transcription_model=transcription_model,
+        provider=provider,
         top_n_tokens=top_n_tokens
     )
     @app.post("/classify_audio")
@@ -59,7 +61,6 @@ def create_app():
     async def classify_audio_batch(audio_dir_path: str, show_explanations:bool=False):
         result = inference.infer_batch(audio_dir_path, show_explanations)
         return result
-
 
     @app.post("/classify_text")
     async def classify_text(transcribed_text: str):
@@ -81,7 +82,8 @@ def create_app():
             "prediction": prediction_label,
             "confidence": round(confidence, 1),
             "explanation": explanation
-        }        
+        }    
+        return result
 
     # Health check endpoint
     @app.get("/health")
