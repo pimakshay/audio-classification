@@ -1,31 +1,18 @@
-# Audio Classification
-A lightweight audio classification system that detects harmful content in audio files using speech-to-text transcription and machine learning classification. Designed to run efficiently on resource-constrained devices (<2GB RAM).
+# Audio Classification System
 
-## Features
+A lightweight audio classification system that detects harmful content in audio files using speech-to-text transcription and machine learning classification. Designed to run efficiently on resource-constrained devices with less than 2GB RAM.
 
-- **Audio Classification**: Classify audio files as safe or harmful
-- **Text Classification**: Direct text classification without audio processing
-- **Batch Processing**: Process multiple files at once
-- **REST API**: FastAPI-based web service for easy integration
-- **Lightweight**: Optimized for low-memory environments
+## Overview
 
-# Objective
+This system addresses the challenge of detecting harmful content in audio files under strict resource constraints:
+- **Memory Limit**: < 2GB RAM
+- **Training Data**: ~100 labeled audio clips
+- **Deployment**: Self-contained, suitable for laptops and mobile devices
 
-## constraints
-1. <2GB RAM
-2. Can use pre-trained models (but must be self-contained)
-3. Only ~100 labelled audio clips for training
+The solution uses a **transcription + text classification** pipeline rather than end-to-end audio processing, as harmful content is primarily determined by linguistic content rather than acoustic features.
 
-## considerations
-1. Transfer learning from a pretrained model
-2. Classification modality:
-- Direct audio classification (end-to-end audio model) 
-- Transcription+text classification
-    * Since “harmful” depends mainly on linguistic content (what is said, not tone), text-based methods are preferred.
-
-3. Model must be small enough to fit laptops or even mobile devices
-
-# Approach
+## Architecture
+### Approaches
 - Direct audio classification
     - Train or fine-tune an audio model (e.g., VGGish, YAMNet, Wav2Vec2) to classify harmful vs safe directly from the waveform.
     - Pros: Better at classification as it captures non-verbal cues, handles audio data directly, 
@@ -36,24 +23,156 @@ A lightweight audio classification system that detects harmful content in audio 
     - Pros: faster, probabilistic, interpretable, pipeline steps can be optimized separately
     - Cons: not advanced, needs text embedding model, needs ASR model
 
-# Quick Start
-## installation: 
-- install uv, uv sync
-### start application: (Recommended)
-- source ./.venv/bin/activate --> python main.py
-- visit localhost:8000/docs
-- try `/classify_audio` by inputting audio file path
-- try `/classify_audio_batch` to process all the audio files in a folder
-
-### Alternate option is to run `classify_audio.py` (not recommended)
-**Usage:**
-```bash
-python classify_audio.py --audio_file path/to/audio.mp3 [--explain]
-python classify_audio.py --audio_dir path/to/directory [--explain]
+```
+Audio Input (.mp3)
+        ↓
+   ASR (Whisper Tiny)
+        ↓
+   Text Transcript
+        ↓
+   TF-IDF Vectorizer
+        ↓
+   Naive Bayes Classifier
+        ↓
+   Prediction (Safe/Harmful)
 ```
 
-# Inference
-### output response
+**Why this approach?**
+- **Linguistic Focus**: Harmful content depends on what is said, not how it's said
+- **Data Efficiency**: Text classification works better with limited training data (~100 samples)
+- **Interpretability**: Provides explanations for predictions
+- **Performance**: Lower latency and memory footprint than end-to-end audio models
+- **Modularity**: Each component can be optimized independently
+
+## Approach & Methodology
+
+### Model Selection
+
+- **ASR**: Whisper Tiny (39M parameters, fast, accurate)
+- **Vectorizer**: TF-IDF with tri-grams (captures phrase patterns for harmful content)
+- **Classifier**: Naive Bayes (probabilistic, fast, works well with limited data)
+
+### Key Design Decisions
+
+1. **Transcription + Text Classification** over direct audio classification
+2. **TF-IDF** over deep learning embeddings (better with small datasets)
+3. **Naive Bayes** over more complex classifiers (fast, interpretable, good performance)
+4. **Whisper Tiny** over larger models (balance of accuracy and speed)
+
+## Results
+
+### Performance Metrics
+
+Based on evaluation of the trained model (`output/20251012_161527_naive_bayes_tfidf`):
+
+| Metric | Value |
+|--------|-------|
+| **Accuracy** | 80.0% |
+| **F1-Score (Macro)** | 79.2% |
+| **ROC-AUC** | 93.8% |
+| **Inference Latency** | ~2ms (excluding transcription) |
+| **Memory Usage** | ~727MB peak |
+
+### Confusion Matrix
+
+![Confusion Matrix](output/20251012_161527_naive_bayes_tfidf/confusion_matrix.png)
+
+### Performance Summary
+
+![Performance Summary](output/20251012_161527_naive_bayes_tfidf/performance_summary.png)
+
+### ROC Curve
+
+![ROC Curve](output/20251012_161527_naive_bayes_tfidf/roc_curve.png)
+
+*Full evaluation report available in [output/20251012_161527_naive_bayes_tfidf/](output/20251012_161527_naive_bayes_tfidf/)*
+
+## Quick Start
+
+### Installation
+
+```bash
+# Install dependencies
+uv sync
+
+# Activate environment
+source .venv/bin/activate
+```
+
+### Training
+
+```bash
+# Configure model parameters in config/config.yaml
+python train_classifier.py
+```
+
+### Inference
+
+**REST API (Recommended):**
+```bash
+python main.py
+# Visit http://localhost:8000/docs for interactive API
+```
+
+**Command Line:**
+```bash
+python classify_audio.py --audio_file path/to/audio.mp3
+python classify_audio.py --audio_dir path/to/directory
+```
+
+## Configuration
+
+The system is configured via `config/config.yaml`. Key settings include:
+
+- **Data paths**: Safe and harmful audio directories
+- **Model selection**: Classifier type, vectorizer parameters
+- **ASR settings**: Whisper model size, transcription options
+- **Evaluation**: Metrics and visualization preferences
+
+*See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for detailed configuration guide*
+
+## Evaluation Methodology
+
+The system tracks comprehensive metrics:
+
+- **Classification**: Accuracy, Precision, Recall, F1-Score, ROC-AUC
+- **Performance**: Latency statistics, memory usage, throughput
+- **Visualizations**: Confusion matrix, ROC curves, precision-recall curves, embedding plots
+
+
+## Project Structure
+
+```
+audio-classification/
+├── backend/                 # Core ML pipeline
+│   ├── src/
+│   │   ├── classifiers/    # ML classifiers
+│   │   ├── vectorizers/    # Text vectorization
+│   │   ├── pipelines/      # Training/inference pipelines
+│   │   └── evaluation/     # Metrics and visualizations
+│   ├── train.py           # Training script
+│   └── infer.py           # Inference engine
+├── config/                 # Configuration files
+├── data/                   # Training data
+├── output/                 # Model outputs and results
+├── docs/                   # Detailed documentation
+├── main.py                # REST API server
+├── classify_audio.py      # CLI interface
+└── train_classifier.py    # Training entry point
+```
+
+
+## API Reference
+
+The system provides a REST API with the following endpoints:
+
+- `POST /classify_audio` - Classify single audio file
+- `POST /classify_audio_batch` - Classify multiple audio files
+- `POST /classify_text` - Classify text directly
+- `GET /health` - Health check
+
+### Output response
+`POST /classify_audio`:
 ```
 {
   "filename": "filename",
@@ -70,36 +189,3 @@ python classify_audio.py --audio_dir path/to/directory [--explain]
   "error": null
 }
 ```
-
-### Advanced setup (choosing models and parameters)
-## open config/config.yaml
-```
-inference:
-    model_path: set trained model path
-    asr_provider: "faster-whispher" # model to use for speech recognition
-    transcription_model: "tiny" # asr model to use provided by asr_provider
-```
-
-# Training
-## open config/config.yaml
-### set data paths
-### select ASR model and provider
-- ASR Provider options: openai, faster-whisper
-### select classifier and vectorizer models
-- Model options: Logistic regression, LDA, and Naive Bayes
-- Vectorizer options: TFIDF
-### set their parameters
-
-## Running scripts
-- activate environment: `source ./.venv/bin/activate`
-- Run training pipeline: `python train_classifier.py`
-- Results are saved to `output/{timestamp}_{classifier_model}_{vectorizer_model}`
-- Replace the `inference.model_path` with newly trained model `output/{timestamp}_{classifier_model}_{vectorizer_model}/saved_model`
-- Try `localhost:8000/classify_audio`
-
-
-## Findings
-1. Inference on one audio file transcription on lenovo thinkpad E15
-2. Training time for classical models
-3. Training time for pre-trained models
-4. Sentence embeddings (openai) + classical logistic regression
