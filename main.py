@@ -1,8 +1,9 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime
 from backend.src.config import SystemConfig
 from backend.infer import ModelInference
+import os
 
 import logging
 GREEN = "\033[32m"
@@ -38,29 +39,41 @@ def create_app():
     # Get inference settings from config
     inference_config = config.get("inference", {})
 
-    # Override config with command line arguments
-    model_path = inference_config.get("model_path")
-    transcription_model = inference_config.get("transcription_model", "tiny")
-    provider = inference_config.get("asr_provider", "faster-whisper")
-    top_n_tokens = inference_config.get("top_n_tokens", 5)
-    
     # load ASR, classifier and vectorizer
     logger.info("Initializing model inference...")
-    inference = ModelInference(
-        model_path=model_path,
-        transcription_model=transcription_model,
-        provider=provider,
-        top_n_tokens=top_n_tokens
-    )
+    try:
+        inference = ModelInference(
+            model_path=inference_config.get("model_path"),
+            transcription_model=inference_config.get("transcription_model", "tiny"),
+            top_n_tokens=inference_config.get("top_n_tokens", 5)
+        )
+    except Exception as e:
+        logger.error(f"Failed to initialize model: {e}")
+        raise
+
     @app.post("/classify_audio")
     async def classify_audio(audio_file_path: str, show_explanations:bool=False):
-        result = inference.infer_single(audio_file_path, show_explanations=show_explanations)
-        return result
+        if not os.path.exists(audio_file_path):
+            raise HTTPException(status_code=404, detail="Audio file not found")
+            
+        try:
+            result = inference.infer_single(audio_file_path, show_explanations=show_explanations)
+            return result
+        except Exception as e:
+            logger.error(f"Classification failed: {e}")
+            raise HTTPException(status_code=500, detail="Classification failed")
 
     @app.post("/classify_audio_batch")
     async def classify_audio_batch(audio_dir_path: str, show_explanations:bool=False):
-        result = inference.infer_batch(audio_dir_path, show_explanations)
-        return result
+        if not os.path.exists(audio_dir_path):
+            raise HTTPException(status_code=404, detail="Directory not found")
+            
+        try:
+            result = inference.infer_batch(audio_dir_path, show_explanations)
+            return result
+        except Exception as e:
+            logger.error(f"Batch classification failed: {e}")
+            raise HTTPException(status_code=500, detail="Batch classification failed")
 
     @app.post("/classify_text")
     async def classify_text(transcribed_text: str):
