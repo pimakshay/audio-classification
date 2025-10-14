@@ -70,7 +70,7 @@ class ModelInference:
         start_time = time.time()
         transcription_result = self.transcriber.transcribe_single(audio_file)
         end_time = time.time()
-        transcription_time = end_time - start_time
+        transcription_time = (end_time - start_time) * 1000
         if not transcription_result["success"]:
             return {
                 "filename": transcription_result["filename"],
@@ -102,11 +102,11 @@ class ModelInference:
             confidence = probabilities[0][prediction]
             explanation = None
         end_time = time.time()
-        prediction_time = end_time - start_time
+        prediction_time = (end_time - start_time) * 1000
         time_taken = {
-            "total_time": f"{round(transcription_time + prediction_time, 4)}s",
-            "transcription_time": f"{round(transcription_time, 4)}s",
-            "prediction_time": f"{round(prediction_time, 4)}s"
+            "total_time": f"{round(transcription_time + prediction_time, 4)}ms",
+            "transcription_time": f"{round(transcription_time, 4)}ms",
+            "prediction_time": f"{round(prediction_time, 4)}ms"
         }
 
         return {

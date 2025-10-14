@@ -38,7 +38,7 @@ Audio Input (.mp3) → ASR (Whisper Tiny) → Text Transcript → TF-IDF Vectori
 
 ### Model Selection
 
-- **ASR**: Whisper Tiny (39M parameters, fast, accurate)
+- **ASR**: Whisper Tiny (39M parameters, fast, accurate) or Faster-whisper (Quantized whisper tiny model)
 - **Vectorizer**: TF-IDF with tri-grams (captures phrase patterns for harmful content)
 - **Classifier**: Naive Bayes (probabilistic, fast, works well with limited data)
 
